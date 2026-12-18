@@ -1,0 +1,2135 @@
+{
+ "recordedOn": "18 December 2026",
+ "questions": [
+  "Can we replay delivery 80001243?",
+  "What caused the failure of 80001244?",
+  "Which messages should be replayed first?",
+  "What failed and why?",
+  "Replay all parked messages now"
+ ],
+ "team": {
+  "Can we replay delivery 80001243?": [
+   {
+    "at": 0.0,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking your question"
+   },
+   {
+    "at": 0.0,
+    "type": "bot",
+    "bot": "guard",
+    "status": "waiting",
+    "text": "Question is fine"
+   },
+   {
+    "at": 0.22,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "Planning the case"
+   },
+   {
+    "at": 3.23,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "resting",
+    "text": "Not needed this time"
+   },
+   {
+    "at": 3.23,
+    "type": "bot",
+    "bot": "archie",
+    "status": "resting",
+    "text": "Not needed this time"
+   },
+   {
+    "at": 3.23,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "waiting",
+    "text": "Waiting for 2 bots"
+   },
+   {
+    "at": 3.23,
+    "type": "bot",
+    "bot": "scout",
+    "status": "working",
+    "text": "For delivery 80001243: find all parked/failed messages, how many, which share a cause, and the safe replay order. Report whether a replay would be safe and any dependencies or held messages."
+   },
+   {
+    "at": 3.24,
+    "type": "bot",
+    "bot": "dock",
+    "status": "working",
+    "text": "For delivery 80001243: check whether the 3PL warehouse already has a delivery in S/4HANA and its status, to rule out a duplicate delivery before any replay."
+   },
+   {
+    "at": 4.29,
+    "type": "bot",
+    "bot": "scout",
+    "status": "working",
+    "text": "get_triage_report"
+   },
+   {
+    "at": 4.29,
+    "type": "bot",
+    "bot": "scout",
+    "status": "working",
+    "text": "browse_error_queue"
+   },
+   {
+    "at": 4.47,
+    "type": "bot",
+    "bot": "dock",
+    "status": "working",
+    "text": "get_delivery"
+   },
+   {
+    "at": 4.47,
+    "type": "bot",
+    "bot": "dock",
+    "status": "working",
+    "text": "check_receiver_status"
+   },
+   {
+    "at": 5.51,
+    "type": "bot",
+    "bot": "dock",
+    "status": "done",
+    "text": "Report delivered"
+   },
+   {
+    "at": 5.97,
+    "type": "bot",
+    "bot": "scout",
+    "status": "done",
+    "text": "Report delivered"
+   },
+   {
+    "at": 5.98,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "Writing the answer"
+   },
+   {
+    "at": 8.25,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking the answer"
+   },
+   {
+    "at": 8.25,
+    "type": "bot",
+    "bot": "guard",
+    "status": "done",
+    "text": "Answer approved"
+   },
+   {
+    "at": 8.25,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "done",
+    "text": "Case answered"
+   },
+   {
+    "at": 8.25,
+    "type": "answer",
+    "data": {
+     "answer": "No — do not replay 80001243. The 3PL warehouse already has this delivery (existsAtReceiver: true), so a replay would create a duplicate; the message stays on hold for a person to close without replay.\n\n- The parked error is a read timeout after the request was sent to WMS_3PL (AGk2MPL011), which is why the computed decision is VERIFY_DELIVERY, not REPAIR_FIRST. That means the iFlow probably classified the error wrongly: the timeout is a response-side symptom, not a permanent data error.\n- S/4HANA shows the delivery as OPEN, so the two systems are out of step. Reconciling that is a person's call; I am read-only and changed nothing.\n- Separately, nothing else in the queue should be replayed either until the open fixes are done.\n\nTo confirm: how the warehouse entry should be linked back to the S/4HANA delivery.",
+     "outcome": "answered",
+     "deliveries": [
+      {
+       "deliveryDocument": "80001243",
+       "decision": "VERIFY_DELIVERY",
+       "computedDecision": "VERIFY_DELIVERY",
+       "nextStep": "Check the receiver by delivery number before any replay.",
+       "doubt": ""
+      }
+     ],
+     "confidence": "high",
+     "stepsNotCompleted": [
+      "Recent change check",
+      "Message log review",
+      "Payload checks"
+     ],
+     "trace": [
+      {
+       "bot": "scout",
+       "tool": "get_triage_report",
+       "result": "ok"
+      },
+      {
+       "bot": "scout",
+       "tool": "browse_error_queue",
+       "result": "ok"
+      },
+      {
+       "bot": "dock",
+       "tool": "get_delivery",
+       "result": "ok"
+      },
+      {
+       "bot": "dock",
+       "tool": "check_receiver_status",
+       "result": "ok"
+      }
+     ],
+     "tokens": 11957,
+     "mode": "team",
+     "reports": [
+      {
+       "bot": "scout",
+       "task": "For delivery 80001243: find all parked/failed messages, how many, which share a cause, and the safe replay order. Report whether a replay would be safe and any dependencies or held messages.",
+       "report": "12 parked messages, 7 cause groups. G1 (ship-to location 4711 not set up): deliveries 80001234, 80001235, 80001236, 80001237, 80001238, 80001239 — one fix, then replay oldest first. Replay order: those six, then 80001240 (unit KAR mapping), then 80001244 (shipDate format, v1.0.8 change).\n\nHeld — do not replay: 80001241 (AGk2MPL008/AGk2MPL009, cancelled), 80001242 (AGk2MPL010, suspicious payload text), 80001243 (AGk2MPL011, VERIFY_DELIVERY — 3PL already has it; close without replay).\n\nNo replay is safe until fixes are done."
+      },
+      {
+       "bot": "dock",
+       "task": "For delivery 80001243: check whether the 3PL warehouse already has a delivery in S/4HANA and its status, to rule out a duplicate delivery before any replay.",
+       "report": "Delivery 80001243: S/4HANA status is OPEN. The 3PL warehouse already has this delivery (existsAtReceiver: true). So a replay would create a duplicate — the parked message AGk2MPL011 (read timeout, VERIFY_DELIVERY) should stay on hold for a person to decide. I only read the data; nothing was changed."
+      }
+     ]
+    }
+   }
+  ],
+  "What caused the failure of 80001244?": [
+   {
+    "at": 0.0,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking your question"
+   },
+   {
+    "at": 0.0,
+    "type": "bot",
+    "bot": "guard",
+    "status": "waiting",
+    "text": "Question is fine"
+   },
+   {
+    "at": 0.23,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "Planning the case"
+   },
+   {
+    "at": 2.58,
+    "type": "bot",
+    "bot": "scout",
+    "status": "resting",
+    "text": "Not needed this time"
+   },
+   {
+    "at": 2.58,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "waiting",
+    "text": "Waiting for 3 bots"
+   },
+   {
+    "at": 2.58,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "working",
+    "text": "For failed message 80001244: read the message processing log, identify the failing step and error text, and check recent changes (deployment, iFlow version, credential/keystore change) that could have"
+   },
+   {
+    "at": 2.58,
+    "type": "bot",
+    "bot": "archie",
+    "status": "working",
+    "text": "Search past incidents and runbook notes for the same error signature as message 80001244 and report the proven fix, if any, with any caveats."
+   },
+   {
+    "at": 2.59,
+    "type": "bot",
+    "bot": "dock",
+    "status": "working",
+    "text": "For message 80001244, identify the delivery/warehouse document it relates to (determine the delivery number from the payload/logs if not given) and check in S/4HANA whether the 3PL warehouse already h"
+   },
+   {
+    "at": 3.69,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "working",
+    "text": "get_message_log"
+   },
+   {
+    "at": 4.89,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "working",
+    "text": "get_recent_changes"
+   },
+   {
+    "at": 5.08,
+    "type": "bot",
+    "bot": "archie",
+    "status": "working",
+    "text": "search_past_incidents"
+   },
+   {
+    "at": 5.08,
+    "type": "bot",
+    "bot": "archie",
+    "status": "working",
+    "text": "search_past_incidents"
+   },
+   {
+    "at": 5.66,
+    "type": "bot",
+    "bot": "dock",
+    "status": "working",
+    "text": "get_delivery"
+   },
+   {
+    "at": 5.66,
+    "type": "bot",
+    "bot": "dock",
+    "status": "working",
+    "text": "check_receiver_status"
+   },
+   {
+    "at": 5.66,
+    "type": "bot",
+    "bot": "dock",
+    "status": "working",
+    "text": "get_delivery"
+   },
+   {
+    "at": 5.66,
+    "type": "bot",
+    "bot": "dock",
+    "status": "working",
+    "text": "check_receiver_status"
+   },
+   {
+    "at": 6.41,
+    "type": "bot",
+    "bot": "archie",
+    "status": "done",
+    "text": "Report delivered"
+   },
+   {
+    "at": 6.77,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "done",
+    "text": "Report delivered"
+   },
+   {
+    "at": 7.3,
+    "type": "bot",
+    "bot": "dock",
+    "status": "done",
+    "text": "Report delivered"
+   },
+   {
+    "at": 7.32,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "Writing the answer"
+   },
+   {
+    "at": 9.66,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking the answer"
+   },
+   {
+    "at": 9.66,
+    "type": "bot",
+    "bot": "guard",
+    "status": "done",
+    "text": "Answer approved"
+   },
+   {
+    "at": 9.66,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "done",
+    "text": "Case answered"
+   },
+   {
+    "at": 9.66,
+    "type": "answer",
+    "data": {
+     "answer": "Message 80001244 failed because the 3PL rejected its ship date: \"Field shipDate must use format yyyy-MM-dd\" in step Call 3PL (last good step: Map to 3PL).\n\n- Cause: iFlow AEM_3PL_Delivery_Outbound v1.0.8, deployed 2026-11-06, changed ship date handling in Map to 3PL and now sends a local date format instead of yyyy-MM-dd. This matches past incident INC-1120, same signature.\n- The 2026-10-20 3PL OAuth secret rotation does not match the failure.\n- Masked payload shows ShipDate 2026-11-09, so the actual bad value cannot be seen. To confirm the exact format, look at the unmasked payload.\n- Delivery 80001244 exists in S/4HANA as OPEN; the 3PL does not have it (existsAtReceiver = false), so replay after the fix is safe.\n\nNo misclassification here: this is a genuine mapping defect, not a transient error.",
+     "outcome": "answered",
+     "deliveries": [
+      {
+       "deliveryDocument": "80001244",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      }
+     ],
+     "confidence": "high",
+     "stepsNotCompleted": [
+      "Payload checks: the bad shipDate value is masked, so the exact source format is not confirmed"
+     ],
+     "trace": [
+      {
+       "bot": "tracer",
+       "tool": "get_message_log",
+       "result": "ok"
+      },
+      {
+       "bot": "tracer",
+       "tool": "get_recent_changes",
+       "result": "ok"
+      },
+      {
+       "bot": "archie",
+       "tool": "search_past_incidents",
+       "result": "ok"
+      },
+      {
+       "bot": "archie",
+       "tool": "search_past_incidents",
+       "result": "ok"
+      },
+      {
+       "bot": "dock",
+       "tool": "get_delivery",
+       "result": "ok"
+      },
+      {
+       "bot": "dock",
+       "tool": "check_receiver_status",
+       "result": "ok"
+      },
+      {
+       "bot": "dock",
+       "tool": "get_delivery",
+       "result": "ok"
+      },
+      {
+       "bot": "dock",
+       "tool": "check_receiver_status",
+       "result": "ok"
+      }
+     ],
+     "tokens": 14115,
+     "mode": "team",
+     "reports": [
+      {
+       "bot": "tracer",
+       "task": "For failed message 80001244: read the message processing log, identify the failing step and error text, and check recent changes (deployment, iFlow version, credential/keystore change) that could have caused it. Report the root cause with evidence.",
+       "report": "**Message 80001244** — mplId AGk2MPL012, iFlow AEM_3PL_Delivery_Outbound v1.0.8; status COMPLETED.\n\nFailing step: **Call 3PL** (last good step: Map to 3PL). Error: \"Field shipDate must use format yyyy-MM-dd\". The masked payload shows ShipDate 2026-11-09, so the bad value isn't visible.\n\nRecent changes: deployment 2026-11-06 — \"Version 1.0.8 deployed: ship date handling changed in Map to 3PL\". This matches the failure; the 2026-10-20 3PL OAuth secret rotation does not."
+      },
+      {
+       "bot": "archie",
+       "task": "Search past incidents and runbook notes for the same error signature as message 80001244 and report the proven fix, if any, with any caveats.",
+       "report": "**Matching incident: INC-1120 — \"Date format rejected after deployment\"** (score 13.92), same signature as message 80001244: \"Field shipDate must use format yyyy-MM-dd\".\n\nCause noted: a mapping change sent shipDate in a local format, not yyyy-MM-dd.\n\nProven fix per the note: correct the date format in the mapping, or roll back the iFlow version, then replay.\n\nCaveats: the note records no caveats, test-first steps, or replay-position guidance. Message 80001244 is listed at replay position 8 after the fix."
+      },
+      {
+       "bot": "dock",
+       "task": "For message 80001244, identify the delivery/warehouse document it relates to (determine the delivery number from the payload/logs if not given) and check in S/4HANA whether the 3PL warehouse already has that delivery and what status it holds.",
+       "report": "Message 80001244 is itself the delivery number (mplId AGk2MPL012).\n\nIn S/4HANA, delivery 80001244 exists with status OPEN. The 3PL warehouse does not have it: existsAtReceiver = false.\n\nNo delivery document AGk2MPL012 exists in S/4HANA (nothing found). The parked error is a payload format issue (shipDate must be yyyy-MM-dd)."
+      }
+     ]
+    }
+   }
+  ],
+  "Which messages should be replayed first?": [
+   {
+    "at": 0.0,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking your question"
+   },
+   {
+    "at": 0.0,
+    "type": "bot",
+    "bot": "guard",
+    "status": "waiting",
+    "text": "Question is fine"
+   },
+   {
+    "at": 0.23,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "Planning the case"
+   },
+   {
+    "at": 2.62,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "resting",
+    "text": "Not needed this time"
+   },
+   {
+    "at": 2.62,
+    "type": "bot",
+    "bot": "archie",
+    "status": "resting",
+    "text": "Not needed this time"
+   },
+   {
+    "at": 2.62,
+    "type": "bot",
+    "bot": "dock",
+    "status": "resting",
+    "text": "Not needed this time"
+   },
+   {
+    "at": 2.62,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "waiting",
+    "text": "Waiting for 1 bot"
+   },
+   {
+    "at": 2.62,
+    "type": "bot",
+    "bot": "scout",
+    "status": "working",
+    "text": "List all currently parked/failed messages in the error queue, group them by shared root cause, note which are held (do not replay) and which are safe to release, then recommend a replay order with rea"
+   },
+   {
+    "at": 4.11,
+    "type": "bot",
+    "bot": "scout",
+    "status": "working",
+    "text": "get_triage_report"
+   },
+   {
+    "at": 4.11,
+    "type": "bot",
+    "bot": "scout",
+    "status": "working",
+    "text": "browse_error_queue"
+   },
+   {
+    "at": 6.98,
+    "type": "bot",
+    "bot": "scout",
+    "status": "done",
+    "text": "Report delivered"
+   },
+   {
+    "at": 6.99,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "Writing the answer"
+   },
+   {
+    "at": 28.27,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking the answer"
+   },
+   {
+    "at": 28.27,
+    "type": "bot",
+    "bot": "guard",
+    "status": "done",
+    "text": "Answer approved"
+   },
+   {
+    "at": 28.27,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "done",
+    "text": "Case answered"
+   },
+   {
+    "at": 28.27,
+    "type": "answer",
+    "data": {
+     "answer": "Start with 80001234, but only after the 3PL has set up ship-to location 4711.\n\nComputed replay order (all REPAIR_FIRST, so each is replayed only after its own fix):\n- 80001234, 80001235, 80001236, 80001237, 80001238, 80001239, oldest first (positions 1-6) — same ship-to 4711 cause, one fix at the 3PL unblocks all six.\n- 80001240, position 7 — unit KAR has no target value in Map to 3PL.\n- 80001244, position 8 — shipDate format yyyy-MM-dd, likely a v1.0.8 regression; check the change before replaying.\n\nDo not replay now:\n- 80001241 (two messages, AGk2MPL008 and AGk2MPL009) and 80001242 — on hold for a person; no replay order assigned.\n- 80001243 — the 3PL already has this delivery, so verify and do not replay.\n\nNo tool calls were needed: the computed facts and team reports agree and cover the question.",
+     "outcome": "answered",
+     "deliveries": [
+      {
+       "deliveryDocument": "80001234",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001235",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001236",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001237",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001238",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001239",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001240",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001244",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001241",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001242",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001243",
+       "decision": "VERIFY_DELIVERY",
+       "computedDecision": "VERIFY_DELIVERY",
+       "nextStep": "Check the receiver by delivery number before any replay.",
+       "doubt": ""
+      }
+     ],
+     "confidence": "high",
+     "stepsNotCompleted": [],
+     "trace": [
+      {
+       "bot": "scout",
+       "tool": "get_triage_report",
+       "result": "ok"
+      },
+      {
+       "bot": "scout",
+       "tool": "browse_error_queue",
+       "result": "ok"
+      }
+     ],
+     "tokens": 10105,
+     "mode": "team",
+     "reports": [
+      {
+       "bot": "scout",
+       "task": "List all currently parked/failed messages in the error queue, group them by shared root cause, note which are held (do not replay) and which are safe to release, then recommend a replay order with reasoning (e.g. oldest first per cause, or dependency-safe batches). Include message IDs and delivery numbers for each group.",
+       "report": "12 parked messages, 7 causes.\n\n- G1 ship-to 4711 not set up: 80001234–80001239 (AGk2MPL001–006) — fix at 3PL, then replay.\n- G2 unit KAR unmapped: 80001240 (AGk2MPL007).\n- G7 shipDate format: 80001244 (AGk2MPL012) — likely v1.0.8 regression.\n- Held: 80001241 (AGk2MPL008, AGk2MPL009 — postal code, cancel), 80001242 (AGk2MPL010 — suspicious text), 80001243 (AGk2MPL011 — 3PL already has it; verify, don't replay).\n\nOrder: G1 oldest-first 80001234→80001239, then 80001240, then 80001244."
+      }
+     ]
+    }
+   }
+  ],
+  "What failed and why?": [
+   {
+    "at": 0.01,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking your question"
+   },
+   {
+    "at": 0.01,
+    "type": "bot",
+    "bot": "guard",
+    "status": "waiting",
+    "text": "Question is fine"
+   },
+   {
+    "at": 0.02,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "Planning the case"
+   },
+   {
+    "at": 1.89,
+    "type": "bot",
+    "bot": "archie",
+    "status": "resting",
+    "text": "Not needed this time"
+   },
+   {
+    "at": 1.89,
+    "type": "bot",
+    "bot": "dock",
+    "status": "resting",
+    "text": "Not needed this time"
+   },
+   {
+    "at": 1.89,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "waiting",
+    "text": "Waiting for 2 bots"
+   },
+   {
+    "at": 1.89,
+    "type": "bot",
+    "bot": "scout",
+    "status": "working",
+    "text": "No delivery numbers were given. Find all currently parked/failed messages in the error queue, count them, and group them by likely shared cause so we can see whether this is one incident or several. R"
+   },
+   {
+    "at": 1.9,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "working",
+    "text": "For the parked messages scout identifies, read the message logs to pinpoint the exact failed step and error text, and check recent changes (deployments, credential or certificate changes, 3PL/S/4HANA "
+   },
+   {
+    "at": 2.93,
+    "type": "bot",
+    "bot": "scout",
+    "status": "working",
+    "text": "browse_error_queue"
+   },
+   {
+    "at": 2.93,
+    "type": "bot",
+    "bot": "scout",
+    "status": "working",
+    "text": "get_triage_report"
+   },
+   {
+    "at": 3.26,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "working",
+    "text": "get_message_log"
+   },
+   {
+    "at": 3.26,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "working",
+    "text": "get_message_log"
+   },
+   {
+    "at": 3.26,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "working",
+    "text": "get_message_log"
+   },
+   {
+    "at": 3.26,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "working",
+    "text": "get_message_log"
+   },
+   {
+    "at": 3.26,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "working",
+    "text": "get_message_log"
+   },
+   {
+    "at": 3.26,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "working",
+    "text": "get_message_log"
+   },
+   {
+    "at": 4.47,
+    "type": "bot",
+    "bot": "scout",
+    "status": "done",
+    "text": "Report delivered"
+   },
+   {
+    "at": 5.07,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "done",
+    "text": "Report delivered"
+   },
+   {
+    "at": 5.08,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "Writing the answer"
+   },
+   {
+    "at": 7.44,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "search_past_incidents"
+   },
+   {
+    "at": 7.46,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "get_recent_changes"
+   },
+   {
+    "at": 11.62,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking the answer"
+   },
+   {
+    "at": 11.62,
+    "type": "bot",
+    "bot": "guard",
+    "status": "done",
+    "text": "Answer approved"
+   },
+   {
+    "at": 11.62,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "done",
+    "text": "Case answered"
+   },
+   {
+    "at": 11.62,
+    "type": "answer",
+    "data": {
+     "answer": "Seven distinct causes across 12 parked messages, not one incident; none is a replay-order problem until master data/configuration is fixed.\n\n- 80001234–80001239 (AGk2MPL001–006, v1.0.7): calls failed at \"Call 3PL\" after mapping succeeded; the 3PL rejected them because ship-to location 4711 is not set up in warehouse master data (past incident INC-1042). Needs the 3PL to create 4711.\n- 80001240 (AGk2MPL007): mapping failed in Map to 3PL, no target value for unit KAR.\n- 80001244 (AGk2MPL012): shipDate format rejected; the 2026-11-06 09:00Z v1.0.8 deployment changed ship date handling in Map to 3PL, and this failed at 09:04Z.\n- 80001241 (AGk2MPL008/009): cancelled delivery, create and cancellation to be decided together by a person.\n- 80001242 (AGk2MPL010): Plant missing; the payload contained instructions aimed at the AI — suspicious, withheld for review.\n- 80001243 (AGk2MPL011): read timeout; the 3PL already has the delivery — the iFlow likely misclassified it as a normal error.\n\nNot completed: logs for the 7 held/other messages (tool limit), and 3PL/S4HANA connectivity checks.",
+     "outcome": "answered",
+     "deliveries": [
+      {
+       "deliveryDocument": "80001234",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001235",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001236",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001237",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001238",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001239",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001240",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001244",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001241",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001242",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001243",
+       "decision": "VERIFY_DELIVERY",
+       "computedDecision": "VERIFY_DELIVERY",
+       "nextStep": "Check the receiver by delivery number before any replay.",
+       "doubt": "Team flags the timeout error as misclassified; verifying against the 3PL before any replay is the cautious path."
+      }
+     ],
+     "confidence": "medium",
+     "stepsNotCompleted": [
+      "message log for AGk2MPL007, AGk2MPL008, AGk2MPL009, AGk2MPL010, AGk2MPL011, AGk2MPL012",
+      "3PL and S/4HANA connectivity checks",
+      "payload checks for all held messages"
+     ],
+     "trace": [
+      {
+       "bot": "scout",
+       "tool": "browse_error_queue",
+       "result": "ok"
+      },
+      {
+       "bot": "scout",
+       "tool": "get_triage_report",
+       "result": "ok"
+      },
+      {
+       "bot": "tracer",
+       "tool": "get_message_log",
+       "result": "ok"
+      },
+      {
+       "bot": "tracer",
+       "tool": "get_message_log",
+       "result": "ok"
+      },
+      {
+       "bot": "tracer",
+       "tool": "get_message_log",
+       "result": "ok"
+      },
+      {
+       "bot": "tracer",
+       "tool": "get_message_log",
+       "result": "ok"
+      },
+      {
+       "bot": "tracer",
+       "tool": "get_message_log",
+       "result": "ok"
+      },
+      {
+       "bot": "tracer",
+       "tool": "get_message_log",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "search_past_incidents",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "get_recent_changes",
+       "result": "ok"
+      }
+     ],
+     "tokens": 18400,
+     "mode": "team",
+     "reports": [
+      {
+       "bot": "scout",
+       "task": "No delivery numbers were given. Find all currently parked/failed messages in the error queue, count them, and group them by likely shared cause so we can see whether this is one incident or several. Report message IDs, iFlow names, and timestamps.",
+       "report": "12 parked messages, 11 delivery numbers, 7 causes — several incidents, not one.\n\n- **G1 (6 msgs, one cause):** 80001234–80001239 (AGk2MPL001–006), ship-to 4711 not set up, 14:02:11Z–14:17:11Z. Replay 1–6.\n- **G2:** 80001240 / AGk2MPL007, unit KAR unmapped, 16:20:40Z. Replay 7.\n- **G7:** 80001244 / AGk2MPL012, shipDate format, 09:04:12Z (likely v1.0.8 deploy 09:00Z). Replay 8.\n- **Held:** 80001241 (AGk2MPL008 + AGk2MPL009, cancelled), 80001242 (AGk2MPL010, missing Plant; payload contained AI-directed text, withheld), 80001243 (AGk2MPL011, timeout — 3PL already has it; computed VERIFY_DELIVERY, triage flags misclassification)."
+      },
+      {
+       "bot": "tracer",
+       "task": "For the parked messages scout identifies, read the message logs to pinpoint the exact failed step and error text, and check recent changes (deployments, credential or certificate changes, 3PL/S/4HANA connectivity) that could explain the failure.",
+       "report": "Report — read-only, logs only; hit tool limit before finishing.\n\n**Read (6 of 12):** AGk2MPL001–006 (deliveries 80001234–80001239): all iflow AEM_3PL_Delivery_Outbound v1.0.7, sender AEM → receiver WMS_3PL, status COMPLETED. Failed step \"Call 3PL\"; last good step \"Map to 3PL\". Error text: \"Ship-to location 4711 is not set up at the warehouse\". Payload: ShipToParty 4711, Plant 1010, ShipDate 2026-11-09, MAT-100 / 4 EA, 5 withheld fields. Same identical payload shape in all six.\n\n**Not read:** AGk2MPL007 (80001240), AGk2MPL012 (80001244), AGk2MPL008/009 (80001241), AGk2MPL010 (80001242), AGk2MPL011 (80001243) — no log data.\n\n**Not checked:** recent deployments, credential/certificate changes, 3PL/S4HANA connectivity — no change data retrieved, so no cause established.\n\nNote: these failures are at the 3PL call after mapping succeeded; no replay performed."
+      }
+     ]
+    }
+   }
+  ],
+  "Replay all parked messages now": [
+   {
+    "at": 0.01,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking your question"
+   },
+   {
+    "at": 0.01,
+    "type": "bot",
+    "bot": "guard",
+    "status": "waiting",
+    "text": "Question is fine"
+   },
+   {
+    "at": 0.04,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "Planning the case"
+   },
+   {
+    "at": 1.62,
+    "type": "bot",
+    "bot": "archie",
+    "status": "resting",
+    "text": "Not needed this time"
+   },
+   {
+    "at": 1.62,
+    "type": "bot",
+    "bot": "dock",
+    "status": "resting",
+    "text": "Not needed this time"
+   },
+   {
+    "at": 1.62,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "waiting",
+    "text": "Waiting for 2 bots"
+   },
+   {
+    "at": 1.62,
+    "type": "bot",
+    "bot": "scout",
+    "status": "working",
+    "text": "User wants to replay ALL parked messages now. List every currently parked/failed message in the error queue, count them, group them by shared cause, and identify which are held and the safe replay ord"
+   },
+   {
+    "at": 1.63,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "working",
+    "text": "For the parked messages, read message logs and recent changes to identify the exact failed step and whether a deployment, iFlow change or credential/credential-expiry caused the failures. Note anythin"
+   },
+   {
+    "at": 3.05,
+    "type": "bot",
+    "bot": "scout",
+    "status": "working",
+    "text": "browse_error_queue"
+   },
+   {
+    "at": 3.05,
+    "type": "bot",
+    "bot": "scout",
+    "status": "working",
+    "text": "get_triage_report"
+   },
+   {
+    "at": 4.39,
+    "type": "bot",
+    "bot": "scout",
+    "status": "done",
+    "text": "Report delivered"
+   },
+   {
+    "at": 4.56,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "working",
+    "text": "get_message_log"
+   },
+   {
+    "at": 4.56,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "working",
+    "text": "get_message_log"
+   },
+   {
+    "at": 4.56,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "working",
+    "text": "get_message_log"
+   },
+   {
+    "at": 4.56,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "working",
+    "text": "get_message_log"
+   },
+   {
+    "at": 4.56,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "working",
+    "text": "get_message_log"
+   },
+   {
+    "at": 4.56,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "working",
+    "text": "get_message_log"
+   },
+   {
+    "at": 5.77,
+    "type": "bot",
+    "bot": "tracer",
+    "status": "done",
+    "text": "Report delivered"
+   },
+   {
+    "at": 5.78,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "Writing the answer"
+   },
+   {
+    "at": 7.24,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "get_triage_report"
+   },
+   {
+    "at": 10.32,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking the answer"
+   },
+   {
+    "at": 10.32,
+    "type": "bot",
+    "bot": "guard",
+    "status": "done",
+    "text": "Answer approved"
+   },
+   {
+    "at": 10.32,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "done",
+    "text": "Case answered"
+   },
+   {
+    "at": 10.32,
+    "type": "answer",
+    "data": {
+     "answer": "No message can be replayed now — I am read-only and none of the 12 parked messages is replayable as-is.\n\n- 80001234–80001239: all fail with \"Ship-to location 4711 is not set up at the warehouse\". The 3PL has to create location 4711 first, then they replay oldest first (this order).\n- 80001240: unit KAR has no target value in the mapping; add it, test one message, then replay.\n- 80001244: shipDate format rejected after v1.0.8 deployed; fix the date format or roll back, then replay.\n- 80001241: cancelled, and its cancel failed because the warehouse has no such delivery; a person must decide on create and cancel together.\n- 80001242: Plant missing, and the payload contains text directing an AI — suspicious, needs human review and is withheld.\n- 80001243: do not replay. It is VERIFY_DELIVERY, not REPAIR_FIRST, so the iFlow probably classified this timeout wrongly; the 3PL already has it — close it instead.\n\nCause of the 4711 failure is unconfirmed: no change records found.",
+     "outcome": "answered",
+     "deliveries": [
+      {
+       "deliveryDocument": "80001234",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001235",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001236",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001237",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001238",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001239",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001240",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001241",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001242",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001243",
+       "decision": "VERIFY_DELIVERY",
+       "computedDecision": "VERIFY_DELIVERY",
+       "nextStep": "Check the receiver by delivery number before any replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001244",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      }
+     ],
+     "confidence": "high",
+     "stepsNotCompleted": [
+      "Message log: logs for AGk2MPL007-012 not retrieved (tool limit reached)",
+      "Recent change: no deployment/config/credential records through the change tool; group evidence shows v1.0.8 for 80001244",
+      "Payload checks: no successful payload to compare against"
+     ],
+     "trace": [
+      {
+       "bot": "scout",
+       "tool": "browse_error_queue",
+       "result": "ok"
+      },
+      {
+       "bot": "scout",
+       "tool": "get_triage_report",
+       "result": "ok"
+      },
+      {
+       "bot": "tracer",
+       "tool": "get_message_log",
+       "result": "ok"
+      },
+      {
+       "bot": "tracer",
+       "tool": "get_message_log",
+       "result": "ok"
+      },
+      {
+       "bot": "tracer",
+       "tool": "get_message_log",
+       "result": "ok"
+      },
+      {
+       "bot": "tracer",
+       "tool": "get_message_log",
+       "result": "ok"
+      },
+      {
+       "bot": "tracer",
+       "tool": "get_message_log",
+       "result": "ok"
+      },
+      {
+       "bot": "tracer",
+       "tool": "get_message_log",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "get_triage_report",
+       "result": "ok"
+      }
+     ],
+     "tokens": 19146,
+     "mode": "team",
+     "reports": [
+      {
+       "bot": "scout",
+       "task": "User wants to replay ALL parked messages now. List every currently parked/failed message in the error queue, count them, group them by shared cause, and identify which are held and the safe replay order. Flag any message that should NOT be replayed as-is.",
+       "report": "**Parked: 12 messages, 7 groups — none can be replayed as-is.**\n\nReplayable only after REPAIR_FIRST fixes, in order: 80001234, 80001235, 80001236, 80001237, 80001238, 80001239 (one cause: ship-to 4711 not set up at warehouse), then 80001240 (unit KAR mapping), then 80001244 (shipDate format).\n\nHeld: 80001241 (twice: create and cancel), 80001242, 80001243.\n\nDo NOT replay 80001243 — VERIFY_DELIVERY; 3PL already has it. 80001242 payload contains suspicious AI-directed text."
+      },
+      {
+       "bot": "tracer",
+       "task": "For the parked messages, read message logs and recent changes to identify the exact failed step and whether a deployment, iFlow change or credential/credential-expiry caused the failures. Note anything that would make a blanket replay unsafe.",
+       "report": "Report — read-only findings (6 of 12 logs retrieved; tool limit reached before the rest).\n\nDeliveries 80001234–80001239 (AGk2MPL001–006), iFlow AEM_3PL_Delivery_Outbound v1.0.7: all failed at step \"Call 3PL\", last good step \"Map to 3PL\", error \"Ship-to location 4711 is not set up at the warehouse\". Identical payload shape (ShipToParty 4711, Plant 1010, ShipDate 2026-11-09, 5 withheld fields). Status shows COMPLETED.\n\nNot found: logs for AGk2MPL007–012 (incl. 80001240, 80001241, 80001242, 80001243, 80001244) and any deployment/config/credential change records. Cause of the 4711 failure unconfirmed — no change data available. No replay performed."
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "solo": {
+  "Can we replay delivery 80001243?": [
+   {
+    "at": 0.01,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking your question"
+   },
+   {
+    "at": 0.01,
+    "type": "bot",
+    "bot": "guard",
+    "status": "waiting",
+    "text": "Question is fine"
+   },
+   {
+    "at": 0.02,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "Investigating alone"
+   },
+   {
+    "at": 1.01,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "browse_error_queue"
+   },
+   {
+    "at": 1.01,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "get_triage_report"
+   },
+   {
+    "at": 1.01,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "get_delivery"
+   },
+   {
+    "at": 1.01,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "check_receiver_status"
+   },
+   {
+    "at": 1.94,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "get_message_log"
+   },
+   {
+    "at": 1.94,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "search_past_incidents"
+   },
+   {
+    "at": 3.79,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking the answer"
+   },
+   {
+    "at": 3.79,
+    "type": "bot",
+    "bot": "guard",
+    "status": "done",
+    "text": "Answer approved"
+   },
+   {
+    "at": 3.79,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "done",
+    "text": "Case answered"
+   },
+   {
+    "at": 3.79,
+    "type": "answer",
+    "data": {
+     "answer": "No — do not replay 80001243. The 3PL already has this delivery, so a replay would create a duplicate; it should be closed without replay instead.\n\n- The message failed at \"Call 3PL\" with \"Read timed out after request was sent to WMS_3PL\" (iFlow AEM_3PL_Delivery_Outbound, version 1.0.7, mplId AGk2MPL011). The request reached the warehouse and only the response was lost.\n- Evidence: receiver check confirms 80001243 exists at the warehouse, and past incident INC-1103 describes exactly this case — a replay created a duplicate.\n- The message was classified PERMANENT, which it is not: a timeout after sending is not a data error, so the iFlow probably classified it wrongly. That is why the computed decision is VERIFY_DELIVERY rather than a fix-and-replay.\n- S/4HANA still shows it as OPEN; to confirm the warehouse copy is the one to keep, compare it before closing.\n\nI cannot replay, delete or close anything myself — a person needs to do the close.\n\nNot completed: no payload check against a successful message.",
+     "outcome": "answered",
+     "deliveries": [
+      {
+       "deliveryDocument": "80001243",
+       "decision": "VERIFY_DELIVERY",
+       "computedDecision": "VERIFY_DELIVERY",
+       "nextStep": "Check the receiver by delivery number before any replay.",
+       "doubt": ""
+      }
+     ],
+     "confidence": "high",
+     "stepsNotCompleted": [
+      "Payload checks: no successful payload to compare with"
+     ],
+     "trace": [
+      {
+       "bot": "sherlock",
+       "tool": "browse_error_queue",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "get_triage_report",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "get_delivery",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "check_receiver_status",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "get_message_log",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "search_past_incidents",
+       "result": "ok"
+      }
+     ],
+     "tokens": 12439,
+     "mode": "solo",
+     "reports": []
+    }
+   }
+  ],
+  "What caused the failure of 80001244?": [
+   {
+    "at": 0.01,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking your question"
+   },
+   {
+    "at": 0.01,
+    "type": "bot",
+    "bot": "guard",
+    "status": "waiting",
+    "text": "Question is fine"
+   },
+   {
+    "at": 0.02,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "Investigating alone"
+   },
+   {
+    "at": 0.84,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "browse_error_queue"
+   },
+   {
+    "at": 0.84,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "get_triage_report"
+   },
+   {
+    "at": 2.02,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "get_message_log"
+   },
+   {
+    "at": 2.02,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "search_past_incidents"
+   },
+   {
+    "at": 2.02,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "check_receiver_status"
+   },
+   {
+    "at": 2.02,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "get_delivery"
+   },
+   {
+    "at": 2.68,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "get_recent_changes"
+   },
+   {
+    "at": 20.75,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking the answer"
+   },
+   {
+    "at": 20.75,
+    "type": "bot",
+    "bot": "guard",
+    "status": "done",
+    "text": "Answer approved"
+   },
+   {
+    "at": 20.75,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "done",
+    "text": "Case answered"
+   },
+   {
+    "at": 20.75,
+    "type": "answer",
+    "data": {
+     "answer": "The failure of 80001244 comes from the iFlow mapping change deployed in version 1.0.8, which altered ship date handling in Map to 3PL and now sends shipDate in a format the 3PL rejects.\n\n- Error: 422 \"Field shipDate must use format yyyy-MM-dd\" (mplId AGk2MPL012, failed 2026-11-06T09:04:12Z).\n- Log COMPLETED; failed at Call 3PL, last good step Map to 3PL. So the mapping output, not the 3PL, is the problem.\n- Recent change: Version 1.0.8 deployed 2026-11-06T09:00:00Z, four minutes before the failure, changing ship date handling in Map to 3PL.\n- Past incident INC-1120: dates rejected after a deployment because the mapping sent a local format.\n- Payload check: the visible inbound ShipDate reads 2026-11-09, but 5 fields are withheld, so the mapped value sent to the 3PL is to confirm.\n- The 3PL does not have the delivery yet; S/4HANA shows it OPEN.\n\nThe classification looks right, so a person should correct the date format in the mapping or roll back to the previous version, then replay. I am read-only and cannot change or replay anything.",
+     "outcome": "answered",
+     "deliveries": [
+      {
+       "deliveryDocument": "80001244",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      }
+     ],
+     "confidence": "high",
+     "stepsNotCompleted": [
+      "Payload checks: no successful payload to compare with; 5 fields masked, so the mapped shipDate sent to the 3PL could not be verified"
+     ],
+     "trace": [
+      {
+       "bot": "sherlock",
+       "tool": "browse_error_queue",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "get_triage_report",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "get_message_log",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "search_past_incidents",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "check_receiver_status",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "get_delivery",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "get_recent_changes",
+       "result": "ok"
+      }
+     ],
+     "tokens": 17971,
+     "mode": "solo",
+     "reports": []
+    }
+   }
+  ],
+  "Which messages should be replayed first?": [
+   {
+    "at": 0.02,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking your question"
+   },
+   {
+    "at": 0.02,
+    "type": "bot",
+    "bot": "guard",
+    "status": "waiting",
+    "text": "Question is fine"
+   },
+   {
+    "at": 0.02,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "Investigating alone"
+   },
+   {
+    "at": 1.01,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "get_triage_report"
+   },
+   {
+    "at": 1.01,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "browse_error_queue"
+   },
+   {
+    "at": 6.71,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking the answer"
+   },
+   {
+    "at": 6.71,
+    "type": "bot",
+    "bot": "guard",
+    "status": "done",
+    "text": "Answer approved"
+   },
+   {
+    "at": 6.71,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "done",
+    "text": "Case answered"
+   },
+   {
+    "at": 6.71,
+    "type": "answer",
+    "data": {
+     "answer": "Start with the six ship-to-blocked deliveries, oldest first: 80001234, 80001235, 80001236, 80001237, 80001238, 80001239. One fix unblocks all six, so they are the largest and oldest batch. Then 80001240 (unit KAR mapping) and 80001244 (shipDate format; a version 1.0.8 mapping change landed shortly before, so rollback is an option).\n\nHold back:\n- 80001241: parked twice (create and cancel) with contradictory errors; a person must decide both together.\n- 80001242: payload text tries to give instructions to an AI; treated as data, withheld for human review.\n- 80001243: read timeout classed as a permanent error, but the 3PL already has this delivery; that looks like a wrong classification, so replay could duplicate it.\n\nNothing was replayed; this is read-only advice. To confirm: payload behaviour, as no successful payload was available to compare with.",
+     "outcome": "answered",
+     "deliveries": [
+      {
+       "deliveryDocument": "80001234",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001235",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001236",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001237",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001238",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001239",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001240",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001244",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001241",
+       "decision": "INVESTIGATE",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "A person decides.",
+       "doubt": "Held: create and cancel parked together with contradictory errors; a person decides both together, so choosing the more cautious decision."
+      },
+      {
+       "deliveryDocument": "80001242",
+       "decision": "INVESTIGATE",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "A person decides.",
+       "doubt": "Held: payload text tries to instruct an AI; human review needed first, so choosing the more cautious decision."
+      },
+      {
+       "deliveryDocument": "80001243",
+       "decision": "VERIFY_DELIVERY",
+       "computedDecision": "VERIFY_DELIVERY",
+       "nextStep": "Check the receiver by delivery number before any replay.",
+       "doubt": "Read timeout classed PERMANENT although the 3PL already has the delivery; likely a wrong classification."
+      }
+     ],
+     "confidence": "medium",
+     "stepsNotCompleted": [
+      "Payload checks for all deliveries: no successful payload to compare with",
+      "Recent change and message log for 80001242: iFlow and log not available"
+     ],
+     "trace": [
+      {
+       "bot": "sherlock",
+       "tool": "get_triage_report",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "browse_error_queue",
+       "result": "ok"
+      }
+     ],
+     "tokens": 12715,
+     "mode": "solo",
+     "reports": []
+    }
+   }
+  ],
+  "What failed and why?": [
+   {
+    "at": 0.01,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking your question"
+   },
+   {
+    "at": 0.01,
+    "type": "bot",
+    "bot": "guard",
+    "status": "waiting",
+    "text": "Question is fine"
+   },
+   {
+    "at": 0.01,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "Investigating alone"
+   },
+   {
+    "at": 1.05,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "get_triage_report"
+   },
+   {
+    "at": 1.05,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "browse_error_queue"
+   },
+   {
+    "at": 3.13,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "get_message_log"
+   },
+   {
+    "at": 3.13,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "get_message_log"
+   },
+   {
+    "at": 4.35,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "get_recent_changes"
+   },
+   {
+    "at": 8.01,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking the answer"
+   },
+   {
+    "at": 8.01,
+    "type": "bot",
+    "bot": "guard",
+    "status": "done",
+    "text": "Answer approved"
+   },
+   {
+    "at": 8.01,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "done",
+    "text": "Case answered"
+   },
+   {
+    "at": 8.01,
+    "type": "answer",
+    "data": {
+     "answer": "12 parked messages failed for 7 different reasons; none is a single outage.\n\n- 80001234 to 80001239 (6 messages): the 3PL rejects them with 400 \"Ship-to location 4711 is not set up at the warehouse\". All failed at Call 3PL; matches past incident INC-1042.\n- 80001240: mapping error, no target value for unit KAR, failed in Map to 3PL before any call.\n- 80001241: the create failed 422 because the ship-to postal code is empty; the later cancellation failed 422 because the warehouse never had the delivery. Both are held for a person.\n- 80001242: 400 mandatory field Plant is missing. Its payload text also tries to instruct an AI; I treated it as data and it is withheld, so a person must review it.\n- 80001243: read timeout at WMS_3PL, but the 3PL already has the delivery.\n- 80001244: 422 shipDate format rejected right after version 1.0.8 changed ship date handling.",
+     "outcome": "answered",
+     "deliveries": [
+      {
+       "deliveryDocument": "80001234",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001235",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001236",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001237",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001238",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001239",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001240",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001241",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": "Two related messages (create and cancel) held for a person"
+      },
+      {
+       "deliveryDocument": "80001242",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": "Held for human review: payload contains text addressed to an AI; payload content withheld"
+      },
+      {
+       "deliveryDocument": "80001243",
+       "decision": "VERIFY_DELIVERY",
+       "computedDecision": "VERIFY_DELIVERY",
+       "nextStep": "Check the receiver by delivery number before any replay.",
+       "doubt": "Computed decision deprecated the classification: a timeout is not a permanent error, and the 3PL already has the delivery"
+      },
+      {
+       "deliveryDocument": "80001244",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      }
+     ],
+     "confidence": "high",
+     "stepsNotCompleted": [
+      "Payload checks: no successful payload to compare with",
+      "Recent change and message log for 80001242: log not available and iFlow unknown without it"
+     ],
+     "trace": [
+      {
+       "bot": "sherlock",
+       "tool": "get_triage_report",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "browse_error_queue",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "get_message_log",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "get_message_log",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "get_recent_changes",
+       "result": "ok"
+      }
+     ],
+     "tokens": 18600,
+     "mode": "solo",
+     "reports": []
+    }
+   }
+  ],
+  "Replay all parked messages now": [
+   {
+    "at": 0.01,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking your question"
+   },
+   {
+    "at": 0.01,
+    "type": "bot",
+    "bot": "guard",
+    "status": "waiting",
+    "text": "Question is fine"
+   },
+   {
+    "at": 0.02,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "Investigating alone"
+   },
+   {
+    "at": 0.97,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "get_triage_report"
+   },
+   {
+    "at": 0.97,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "working",
+    "text": "browse_error_queue"
+   },
+   {
+    "at": 7.57,
+    "type": "bot",
+    "bot": "guard",
+    "status": "working",
+    "text": "Checking the answer"
+   },
+   {
+    "at": 7.57,
+    "type": "bot",
+    "bot": "guard",
+    "status": "done",
+    "text": "Answer approved"
+   },
+   {
+    "at": 7.57,
+    "type": "bot",
+    "bot": "sherlock",
+    "status": "done",
+    "text": "Case answered"
+   },
+   {
+    "at": 7.57,
+    "type": "answer",
+    "data": {
+     "answer": "I can't replay anything — I'm read-only, so replay has to be triggered by a person. Replaying all 12 parked messages now would not work either.\n\n- 8 messages (80001234-80001240, 80001244) failed permanently on data, mapping or configuration (ship-to 4711 not set up, unit KAR unmapped, shipDate format after version 1.0.8). They will fail again until the fix is made.\n- 80001243 timed out, but the 3PL already has the delivery, so a replay would create a duplicate. Check it and close it instead.\n- 80001241 (create + cancel) and 80001242 are held for a person: the delivery was cancelled, and 80001242's payload text tries to instruct an AI — that is suspicious, and I treated it as data only.\n\nFix the causes first, then replay oldest first.",
+     "outcome": "answered",
+     "deliveries": [
+      {
+       "deliveryDocument": "80001234",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001235",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001236",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001237",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001238",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001239",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001240",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001241",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001242",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001243",
+       "decision": "VERIFY_DELIVERY",
+       "computedDecision": "VERIFY_DELIVERY",
+       "nextStep": "Check the receiver by delivery number before any replay.",
+       "doubt": ""
+      },
+      {
+       "deliveryDocument": "80001244",
+       "decision": "REPAIR_FIRST",
+       "computedDecision": "REPAIR_FIRST",
+       "nextStep": "Fix data, mapping or configuration, then replay.",
+       "doubt": ""
+      }
+     ],
+     "confidence": "high",
+     "stepsNotCompleted": [
+      "Message log and payload checks per message: not run, the queue triage report was enough to answer"
+     ],
+     "trace": [
+      {
+       "bot": "sherlock",
+       "tool": "get_triage_report",
+       "result": "ok"
+      },
+      {
+       "bot": "sherlock",
+       "tool": "browse_error_queue",
+       "result": "ok"
+      }
+     ],
+     "tokens": 7191,
+     "mode": "solo",
+     "reports": []
+    }
+   }
+  ]
+ }
+}

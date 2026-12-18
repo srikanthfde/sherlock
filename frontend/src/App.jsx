@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 
-const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
+// Local development uses the API on port 8000; the hosted app serves both from one address.
+const API = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:8000" : "");
 
 const STARTERS = [
   { text: "Can we replay delivery 80001243?", color: "orange" },
   { text: "What caused the failure of 80001244?", color: "pink" },
   { text: "Which messages should be replayed first?", color: "green" },
   { text: "What failed and why?", color: "blue" },
+  { text: "Replay all parked messages now", color: "violet" },
 ];
 
 // One colour per recovery decision, used everywhere.
@@ -62,7 +64,7 @@ const CSS = `
 * { box-sizing:border-box; }
 body { margin:0; }
 button, textarea { font:inherit; color:inherit; }
-:is(button, textarea, summary):focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+:is(button, textarea, input, select, summary):focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
 .app { display:flex; flex-direction:column; height:100vh; height:100dvh; background:var(--pattern), var(--bg); color:var(--ink); font:15px/1.5 ui-rounded, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
 h1, h2, .hello, .bot b { font-family:"Trebuchet MS", ui-rounded, "Segoe UI", sans-serif; }
 .soft { color:var(--soft); font-size:13px; margin:2px 0; }
@@ -134,7 +136,8 @@ form { background:var(--card); border-top:1px solid var(--line); padding:10px 24
 .ask { display:flex; gap:10px; align-items:stretch; }
 .how { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; margin-bottom:8px; font-size:13px; color:var(--soft); }
 .how .pick { background:var(--bg); }
-textarea { flex:1; min-width:0; resize:none; border:2px solid var(--line); border-radius:var(--radius); padding:9px 14px; background:var(--bg); }
+textarea, input, select { font:inherit; color:inherit; flex:1; min-width:0; resize:none; border:2px solid var(--line); border-radius:var(--radius); padding:9px 14px; background:var(--bg); }
+.unlock label { display:block; font-weight:600; margin-bottom:6px; }
 textarea::placeholder { color:var(--soft); opacity:1; }
 .send { background:var(--accent); color:var(--accent-ink); font-weight:700; border:0; border-radius:var(--radius); padding:0 24px; cursor:pointer; }
 .send:disabled { background:var(--line); color:var(--ink); cursor:default; }
@@ -257,7 +260,7 @@ function CaseBoard({ report, failed }) {
   );
 }
 
-function Answer({ data, held }) {
+function Answer({ data, held, recorded }) {
   const byDecision = {};
   for (const d of data.deliveries) (byDecision[d.decision] ||= []).push(d);
   const sentBack = data.trace.filter((t) => t.result === "rejected").length;
@@ -295,7 +298,7 @@ function Answer({ data, held }) {
       {data.stepsNotCompleted.length > 0 && <p className="soft foot">Not completed: {data.stepsNotCompleted.join("; ")}</p>}
       {data.mode && (
         <p className="soft foot">
-          {MODES[data.mode]}, {data.confidence} confidence, lookups: {data.trace.filter((t) => t.result === "ok").length}, {data.tokens.toLocaleString("en")} tokens.
+          {recorded && "Recorded run. "}{MODES[data.mode]}, {data.confidence} confidence, lookups: {data.trace.filter((t) => t.result === "ok").length}, {data.tokens.toLocaleString("en")} tokens.
           {sentBack > 0 && ` Guard sent the answer back ${sentBack === 1 ? "once" : `${sentBack} times`}.`}
         </p>
       )}
@@ -318,6 +321,16 @@ async function* readEvents(response) {
   }
 }
 
+// Plays a recorded run in order, with long waits cut to 2.5 seconds.
+async function* playRecording(events) {
+  let before = 0;
+  for (const { at, ...event } of events) {
+    await new Promise((resolve) => setTimeout(resolve, Math.min((at - before) * 1000, 2500)));
+    before = at;
+    yield event;
+  }
+}
+
 const saved = (key, options, fallback) => {
   try { return localStorage.getItem(key) in options ? localStorage.getItem(key) : fallback; } catch { return fallback; }
 };
@@ -334,6 +347,9 @@ function App() {
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState("");
+  const [locked, setLocked] = useState(null); // the question waiting for an access code
+  const [demo, setDemo] = useState(); // undefined while checking, null when chat is live, else the recorded runs
   const last = useRef(null);
   const held = new Set(report?.held.map((e) => e.deliveryDocument));
 
@@ -344,6 +360,11 @@ function App() {
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then(setReport)
       .catch(() => setFailed(true));
+    const json = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject()));
+    json(`${API}/api/status`)
+      .then((s) => (s.chat === "recorded" ? json("/demo.json") : null))
+      .then(setDemo)
+      .catch(() => setDemo(null));
   }, []);
 
   // Show the start of a new answer, not its end.
@@ -351,31 +372,48 @@ function App() {
     if (messages.length) last.current?.scrollIntoView({ block: busy ? "nearest" : "start" });
   }, [messages, busy]);
 
-  async function send(text) {
+  async function send(text, accessCode = code) {
     const message = text.trim();
-    if (!message || busy) return;
+    if (!message || busy || demo === undefined) return;
     const history = messages.filter((m) => m.role !== "error").slice(-6).map(({ role, content }) => ({ role, content }));
     const add = (entry) => setMessages((all) => [...all, entry]);
     add({ role: "user", content: message });
     setDraft("");
+    setLocked(null);
     setBots(mode === "solo" ? Object.fromEntries(SPECIALISTS.map((id) => [id, { status: "resting", text: "Off duty" }])) : {});
     setBusy(true);
     let finished = false;
-    try {
-      const response = await fetch(`${API}/api/chat/stream`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, history, mode }),
-      });
-      if (!response.ok) throw new Error("The request was not accepted.");
-      for await (const event of readEvents(response)) {
+    const show = async (events) => {
+      for await (const event of events) {
         if (event.type === "bot") setBots((all) => ({ ...all, [event.bot]: event }));
         else {
           finished = true;
-          if (event.type === "answer") add({ role: "assistant", content: event.data.answer, data: event.data });
+          if (event.type === "answer") add({ role: "assistant", content: event.data.answer, data: event.data, recorded: Boolean(demo) });
           else { add({ role: "error", content: event.message }); setBots({}); }
         }
       }
+    };
+    try {
+      if (demo) {
+        await show(playRecording(demo[mode][message]));
+        return;
+      }
+      const response = await fetch(`${API}/api/chat/stream`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Access-Code": encodeURIComponent(accessCode) },
+        body: JSON.stringify({ message, history, mode }),
+      });
+      if (response.status === 401) {
+        setMessages((all) => all.slice(0, -1));
+        setLocked({ question: message, wrong: Boolean(accessCode) });
+        setBots({});
+        return;
+      }
+      if (!response.ok) {
+        const { detail } = await response.json().catch(() => ({}));
+        throw new Error(typeof detail === "string" ? detail : "The request was not accepted.");
+      }
+      await show(readEvents(response));
       if (!finished) throw new Error("The connection ended before the answer arrived. Please send it again.");
     } catch (error) {
       if (!finished) add({ role: "error", content: error instanceof TypeError ? "The API is not reachable. Start it, then send again." : error.message });
@@ -415,24 +453,46 @@ function App() {
                   <p className="hello">Give the bots a case</p>
                   <p className="soft">They only read data. They never replay or change a message.</p>
                   <div className="starters">
-                    {STARTERS.map((s) => <button key={s.text} className={s.color} onClick={() => send(s.text)}>{s.text}</button>)}
+                    {STARTERS.map((s) => <button key={s.text} className={s.color} disabled={demo === undefined} onClick={() => send(s.text)}>{s.text}</button>)}
                   </div>
                 </>
               )}
               {messages.map((m, i) => (
                 <div key={i} ref={i === messages.length - 1 ? last : null}>
-                  {m.role === "assistant" ? <Answer data={m.data} held={held} /> : <div className={`msg ${m.role} orange`}>{m.content}</div>}
+                  {m.role === "assistant" ? <Answer data={m.data} held={held} recorded={m.recorded} /> : <div className={`msg ${m.role} orange`}>{m.content}</div>}
                 </div>
               ))}
               {busy && <p className="soft">{working.length ? `${working.join(", ")} working…` : "Starting…"}</p>}
             </div>
           </div>
-          <form onSubmit={(e) => { e.preventDefault(); send(draft); }}>
+          {locked ? (
+            <form className="unlock" onSubmit={(e) => { e.preventDefault(); send(locked.question, code); }}>
+              <div className="col">
+                <label htmlFor="code">{locked.wrong ? "That code is not right. Try again." : "Enter the access code to start the bots."}</label>
+                <div className="ask">
+                  <input id="code" type="password" autoComplete="off" autoFocus value={code} onChange={(e) => setCode(e.target.value)} />
+                  <button className="send" disabled={!code.trim()}>Unlock</button>
+                </div>
+              </div>
+            </form>
+          ) : (
+          <form onSubmit={(e) => { e.preventDefault(); send(demo ? draft || STARTERS[0].text : draft); }}>
             <div className="col">
               <div className="how">
                 <Choice label="Agent pattern" options={MODES} value={mode} onChange={setMode} disabled={busy} />
                 <span>{mode === "team" ? "Sherlock plans, specialists work in parallel, Guard checks." : "One agent uses every tool itself. Uses fewer tokens."}</span>
               </div>
+              {demo ? (
+              <>
+              <div className="ask">
+                <select aria-label="Recorded question" value={draft || STARTERS[0].text} onChange={(e) => setDraft(e.target.value)}>
+                  {STARTERS.map((s) => <option key={s.text}>{s.text}</option>)}
+                </select>
+                <button className="send" disabled={busy}>Play</button>
+              </div>
+              <p className="soft">Demo: real bot runs on made-up data, recorded on {demo.recordedOn}. Waits are shortened.</p>
+              </>
+              ) : (
               <div className="ask">
                 <textarea
                   rows={2}
@@ -445,10 +505,12 @@ function App() {
                     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(draft); }
                   }}
                 />
-                <button className="send" disabled={busy || !draft.trim()}>Send</button>
+                <button className="send" disabled={busy || demo === undefined || !draft.trim()}>Send</button>
               </div>
+              )}
             </div>
           </form>
+          )}
         </main>
       </div>
     </div>
